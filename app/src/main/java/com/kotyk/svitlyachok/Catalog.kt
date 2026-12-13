@@ -37,7 +37,7 @@ data class Pet(val id:String, val name:String) {
 val pets = listOf(
     Pet("cat","PetCat"), Pet("dog","PetDog"), Pet("bear","PetBear"),
     Pet("mouse","PetMouse"), Pet("penguin","PetPenguin"),
-    Pet("fox","PetFox"), Pet("owl","PetOwl")
+    Pet("fox","PetFox"), Pet("owl","PetOwl"), Pet("jerboa","PetJerboa")
 )
 fun petById(id:String?) = pets.firstOrNull { it.id == id } ?: pets.first()
 
@@ -50,6 +50,7 @@ val words = mapOf(
     "PetPenguin" to listOf("Penguin","Пінгвін","Пингвин"),
     "PetFox" to listOf("Fox cub","Лисеня","Лисёнок"),
     "PetOwl" to listOf("Owl","Сова","Сова"),
+    "PetJerboa" to listOf("Jerboa","Тушканчик","Тушканчик"),
     "Theme" to listOf("Color theme","Колірна тема","Цветовая тема"),
     "ThemeAuto" to listOf("Auto","Авто","Авто"),
     "ThemeNight" to listOf("Night","Ніч","Ночь"),

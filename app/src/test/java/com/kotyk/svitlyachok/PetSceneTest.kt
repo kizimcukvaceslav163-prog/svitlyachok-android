@@ -1,18 +1,28 @@
 package com.kotyk.svitlyachok
 
 import java.time.LocalDate
+import java.io.File
+import javax.imageio.ImageIO
 import org.junit.Assert.*
 import org.junit.Test
 
 class PetSceneTest {
     @Test fun petsAndLabels(){
-        assertEquals(listOf("cat","dog","bear","mouse","penguin","fox","owl"),pets.map{it.id})
+        assertEquals(listOf("cat","dog","bear","mouse","penguin","fox","owl","jerboa"),pets.map{it.id})
         assertEquals("cat",petById(null).id)
         assertEquals("cat",petById("invalid").id)
         for(pet in pets){
             assertEquals(pet,petById(pet.id))
             for(state in Cat.values()){
                 assertEquals("pets/"+pet.id+"/"+state.name.lowercase()+".png",pet.asset(state))
+                val assets=listOf(File("src/main/assets"),File("app/src/main/assets")).first { it.isDirectory }
+                val file=File(assets,pet.asset(state))
+                assertTrue(file.path,file.isFile)
+                val bitmap=ImageIO.read(file)
+                assertNotNull(file.path,bitmap)
+                assertEquals(336,bitmap.width)
+                assertEquals(300,bitmap.height)
+                assertTrue(file.path,bitmap.colorModel.hasAlpha())
             }
             for(code in listOf("en","uk","ru")){
                 val l=Strings(code)
