@@ -59,11 +59,13 @@ fun shareToday(s: Schedule, group: String, at: Instant, issue: String, l: String
 }
 
 object Sprites {
-    private val loaded=mutableMapOf<Cat,Bitmap?>()
-    @Synchronized fun get(context: Context, cat: Cat?): Bitmap? {
+    private val loaded=mutableMapOf<String,Bitmap?>()
+    @Synchronized fun get(context: Context, pet: Pet, cat: Cat?): Bitmap? {
         if(cat==null) return null
-        return loaded.getOrPut(cat){
-            runCatching { context.assets.open("cats/"+cat.asset+".png").use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        val path=pet.asset(cat)
+        if(path in loaded)return loaded[path]
+        return loaded.getOrPut(path){
+            runCatching { context.assets.open(path).use { BitmapFactory.decodeStream(it) } }.getOrNull()
         }
     }
 }

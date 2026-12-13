@@ -140,13 +140,41 @@ fun summary(cells:IntArray,l:Strings):List<String>{
         i=end}
     return lines.ifEmpty { listOf(l("NoOutages")) }
 }
-fun night(at: Instant): Boolean {
-    val utc=at.atZone(ZoneOffset.UTC)
-    val y=2*PI*(utc.dayOfYear-1)/utc.toLocalDate().lengthOfYear()
+enum class SceneMode(val label:String) {
+    AUTO("SceneAuto"), DAY("SceneDay"), NIGHT("SceneNight")
+}
+fun sceneMode(value:String?) = SceneMode.values().firstOrNull { it.name==value } ?: SceneMode.AUTO
+enum class ScenePhase { DAWN, DAY, SUNSET, NIGHT }
+
+internal data class SunTimes(val rise:Instant, val set:Instant)
+
+internal fun sunTimes(date:LocalDate):SunTimes {
+    val y=2*PI*(date.dayOfYear-1)/date.lengthOfYear()
     val eq=229.18*(0.000075+0.001868*cos(y)-0.032077*sin(y)-0.014615*cos(2*y)-0.040849*sin(2*y))
     val dec=0.006918-0.399912*cos(y)+0.070257*sin(y)-0.006758*cos(2*y)+0.000907*sin(2*y)-0.002697*cos(3*y)+0.00148*sin(3*y)
     val lat=Math.toRadians(50.4501)
     val half=4*Math.toDegrees(acos((cos(Math.toRadians(90.833))-sin(lat)*sin(dec))/(cos(lat)*cos(dec))))
-    val noon=720-4*30.5234-eq; val m=utc.toLocalTime().toSecondOfDay()/60.0
-    return m<noon-half || m>=noon+half
+    val noon=720-4*30.5234-eq
+    if(!half.isFinite())return SunTimes(date.atTime(6,0).atZone(kyiv).toInstant(),
+        date.atTime(18,0).atZone(kyiv).toInstant())
+    // The solar formula gives UTC minutes for the selected Kyiv calendar date.
+    val start=date.atStartOfDay(ZoneOffset.UTC).toInstant()
+    fun instant(minutes:Double)=start.plusMillis((minutes*60000).roundToLong())
+    return SunTimes(instant(noon-half),instant(noon+half))
+}
+fun night(at:Instant):Boolean {
+    val sun=sunTimes(at.atZone(kyiv).toLocalDate())
+    return at<sun.rise || at>=sun.set
+}
+fun sceneAt(at:Instant,mode:SceneMode):ScenePhase {
+    if(mode==SceneMode.DAY)return ScenePhase.DAY
+    if(mode==SceneMode.NIGHT)return ScenePhase.NIGHT
+    val sun=sunTimes(at.atZone(kyiv).toLocalDate())
+    return when {
+        at<sun.rise.minusSeconds(1800)->ScenePhase.NIGHT
+        at<sun.rise.plusSeconds(1800)->ScenePhase.DAWN
+        at<sun.set.minusSeconds(1800)->ScenePhase.DAY
+        at<sun.set.plusSeconds(1800)->ScenePhase.SUNSET
+        else->ScenePhase.NIGHT
+    }
 }

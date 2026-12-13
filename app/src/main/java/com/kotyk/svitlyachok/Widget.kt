@@ -1,6 +1,12 @@
 package com.kotyk.svitlyachok
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.*
@@ -17,6 +23,22 @@ import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 
+
+private fun widgetSky(phase:ScenePhase):Bitmap {
+    val bitmap=Bitmap.createBitmap(2,256,Bitmap.Config.ARGB_8888)
+    val colors=phase.skyColors().map{it.toArgb()}.toIntArray()
+    when(phase){
+        ScenePhase.DAWN -> colors[colors.lastIndex]=Color(0xff975f4c).toArgb()
+        ScenePhase.SUNSET -> colors[colors.lastIndex]=Color(0xffa45332).toArgb()
+        else -> Unit
+    }
+    val paint=Paint().apply {
+        shader=LinearGradient(0f,0f,0f,256f,colors,
+            null,Shader.TileMode.CLAMP)
+    }
+    Canvas(bitmap).drawRect(0f,0f,2f,256f,paint)
+    return bitmap
+}
 
 private val revision=longPreferencesKey("revision")
 suspend fun refreshWidgets(c:Context){
@@ -40,9 +62,11 @@ class PowerWidget:GlanceAppWidget(){
             val now=Instant.now()
             val group=snap.schedule.choose(opt.group)
             val event=current(snap.schedule,group,now,l,snap.issue)
-            val bitmap=Sprites.get(context,catAt(snap.schedule,group,now,event))
-            val ink=ColorProvider(Color(0xffffd58a))
-            Column(GlanceModifier.fillMaxSize().background(Color(0xff0e0e14))
+            val bitmap=Sprites.get(context,opt.pet,catAt(snap.schedule,group,now,event))
+            val sky=sceneAt(now,opt.scene)
+            val ink=ColorProvider(if(sky==ScenePhase.DAY) sky.foreground() else Ink)
+            val gradient=remember(sky){ImageProvider(widgetSky(sky))}
+            Column(GlanceModifier.fillMaxSize().background(gradient,ContentScale.FillBounds)
                 .clickable(actionStartActivity(android.content.Intent(context,MainActivity::class.java))).padding(8.dp)){
                 Row(verticalAlignment=Alignment.Vertical.CenterVertically){
                     if(bitmap!=null) Image(ImageProvider(bitmap),null,GlanceModifier.size(52.dp))

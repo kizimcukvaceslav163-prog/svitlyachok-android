@@ -29,7 +29,31 @@ val regions = listOf(
     Region("chernihiv", "https://vkardin.github.io/koly/v1/regions/chernihiv.json", "region.chernihiv", Format.KolyV1),
 )
 
+data class Pet(val id:String, val name:String) {
+    val folder = "pets/$id/"
+    fun asset(state:Cat) = folder + state.asset + ".png"
+}
+
+val pets = listOf(
+    Pet("cat","PetCat"), Pet("dog","PetDog"), Pet("bear","PetBear"),
+    Pet("mouse","PetMouse"), Pet("penguin","PetPenguin"),
+    Pet("fox","PetFox"), Pet("owl","PetOwl")
+)
+fun petById(id:String?) = pets.firstOrNull { it.id == id } ?: pets.first()
+
 val words = mapOf(
+    "Pet" to listOf("Pet","Улюбленець","Питомец"),
+    "PetCat" to listOf("Cat","Котик","Котик"),
+    "PetDog" to listOf("Puppy","Песик","Пёсик"),
+    "PetBear" to listOf("Bear cub","Ведмежа","Медвежонок"),
+    "PetMouse" to listOf("Mouse","Мишка","Мышка"),
+    "PetPenguin" to listOf("Penguin","Пінгвін","Пингвин"),
+    "PetFox" to listOf("Fox cub","Лисеня","Лисёнок"),
+    "PetOwl" to listOf("Owl","Сова","Сова"),
+    "Scene" to listOf("Background","Фон","Фон"),
+    "SceneAuto" to listOf("Auto","Авто","Авто"),
+    "SceneDay" to listOf("Day","День","День"),
+    "SceneNight" to listOf("Night","Ніч","Ночь"),
     "region.chernivtsi" to listOf("Chernivtsi", "Чернівецька", "Черновицкая"),
     "SearchEmpty" to listOf("No matching regions", "Регіонів не знайдено", "Регионы не найдены"),
     "SearchRegion" to listOf("Search regions", "Пошук регіону", "Поиск региона"),
@@ -132,14 +156,14 @@ val words = mapOf(
     "ShareLight" to listOf("Power: {0}", "Світло: {0}", "Свет: {0}"),
     "ShareOff" to listOf("off", "немає", "нет"),
     "ShareMaybe" to listOf("possible outage", "можливе вимкнення", "возможно отключение"),
-    "Cry" to listOf("Emergency outages… the cat is sad", "Аварійні відключення… котик сумує", "Аварийные отключения… котик грустит"),
-    "CatRest" to listOf("The cat will fall asleep {0}", "Котик засне {0}", "Котик уснёт {0}"),
-    "CatUp" to listOf("The cat will wake up {0}", "Котик прокинеться {0}", "Котик проснётся {0}"),
-    "Happy" to listOf("The cat is wide awake", "Котик бадьорий", "Котик бодрствует"),
-    "Sleep" to listOf("The cat is sleeping", "Котик спить", "Котик спит"),
-    "Sad" to listOf("A long outage… the cat is sad", "Довге відключення… котик сумує", "Долгое отключение… котик грустит"),
-    "Wake" to listOf("The cat is waking up", "Котик прокидається", "Котик просыпается"),
-    "Motion" to listOf("Animate the cat and fireflies", "Рух котика і світлячків", "Анимация котика и светлячков"),
+    "Cry" to listOf("Emergency outages… {0} is sad", "Аварійні відключення… {0} сумує", "Аварийные отключения… {0} грустит"),
+    "CatRest" to listOf("{1} will fall asleep {0}", "{1} засне {0}", "{1} уснёт {0}"),
+    "CatUp" to listOf("{1} will wake up {0}", "{1} прокинеться {0}", "{1} проснётся {0}"),
+    "Happy" to listOf("{0} is wide awake", "{0} вже не спить", "{0} бодрствует"),
+    "Sleep" to listOf("{0} is sleeping", "{0} спить", "{0} спит"),
+    "Sad" to listOf("A long outage… {0} is sad", "Довге відключення… {0} сумує", "Долгое отключение… {0} грустит"),
+    "Wake" to listOf("{0} is waking up", "{0} прокидається", "{0} просыпается"),
+    "Motion" to listOf("Animate the pet and fireflies", "Рух улюбленця і світлячків", "Анимация питомца и светлячков"),
     "Push" to listOf("Notifications", "Сповіщення", "Уведомления"),
     "Enable" to listOf("Enable notifications", "Увімкнути сповіщення", "Включить уведомления"),
     "Disable" to listOf("Disable notifications", "Вимкнути сповіщення", "Отключить уведомления"),
@@ -154,7 +178,7 @@ val words = mapOf(
     "TestSent" to listOf("Test accepted by the push service", "Push-сервіс прийняв тест", "Push-сервис принял тест"),
     "PushOff" to listOf("Power goes off in {0} min ({1})", "Через {0} хв вимкнуть світло ({1})", "Через {0} мин отключат свет ({1})"),
     "PushOn" to listOf("Power returns at {0}", "Світло з’явиться о {0}", "Свет появится в {0}"),
-    "PushEmergency" to listOf("Emergency outages, the cat is crying", "Аварійні відключення, котик плаче", "Аварийные отключения, котик плачет"),
+    "PushEmergency" to listOf("Emergency outages, {0} is crying", "Аварійні відключення, {0} плаче", "Аварийные отключения, {0} плачет"),
     "TestBody" to listOf("Your test notification arrived", "Тестове сповіщення доставлено", "Тестовое уведомление доставлено"),
     "Battery" to listOf("Background and battery", "Фонова робота й батарея", "Фоновая работа и батарея"),
     "OpenInfo" to listOf("Open app settings", "Відкрити параметри застосунку", "Открыть настройки приложения"),

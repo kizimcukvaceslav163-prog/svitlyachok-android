@@ -81,7 +81,7 @@ class MainActivity:ComponentActivity(){
             delay(if(snap.issue.isEmpty())300000 else 60000)
         }
     }
-    LaunchedEffect(opt.lang){c.channel(l);refreshWidgets(c)}
+    LaunchedEffect(opt.lang,opt.pet,opt.scene){c.channel(l);refreshWidgets(c)}
     var page by rememberSaveable{mutableStateOf("Home")}
     var battery by rememberSaveable{mutableStateOf(false)}
     BackHandler(page!="Home"){if(battery)battery=false else page="Home"}
@@ -102,14 +102,14 @@ class MainActivity:ComponentActivity(){
         Box(Modifier.weight(1f)){
             when(page){
                 "Home"->Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                    NightScene(cat,event,now,l,animate)
+                    NightScene(cat,event,now,l,animate,opt.pet,sceneAt(now,opt.scene))
                     Panel{
                         Row(verticalAlignment=Alignment.CenterVertically){
                             Text(l("Scale"),Modifier.weight(1f),fontWeight=FontWeight.Bold)
                             Action(l("Refresh"),enabled=!busy){reload++}
                         }
                         Text(l(opt.region.name)+" · "+listOf(group,date.toString()).filter{it.isNotBlank()}.joinToString(" · "))
-                        key(opt.region,group,date){Fireflies(cells,if(day==0)kyivNow.hour*60+kyivNow.minute else null,cat,l,animate)}
+                        key(opt.region,group,date){Fireflies(cells,if(day==0)kyivNow.hour*60+kyivNow.minute else null,cat,l,animate,opt.pet)}
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                             Action(l("Today"),active=day==0){day=0};Action(l("Tomorrow"),active=day==1){day=1}
                         }
@@ -199,6 +199,8 @@ class MainActivity:ComponentActivity(){
         Panel {
             val fields=buildList{
                 add("Region" to l(opt.region.name));if(groups.isNotEmpty())add("Group" to s.choose(opt.group))
+                add("Pet" to l(opt.pet.name))
+                add("Scene" to l(opt.scene.label))
                 add("Language" to l(mapOf("en" to "English","uk" to "Ukrainian","ru" to "Russian").getValue(opt.lang)));add("Lead" to l("Minutes",opt.lead))
             }
             fields.forEach{(key,value)->
@@ -222,6 +224,8 @@ class MainActivity:ComponentActivity(){
     if(picker.isNotEmpty()){
         val options=when(picker){
             "Region"->regions.filter{r->words.getValue(r.name).any{it.contains(query,true)} || r.id.contains(query,true)}.map{it.id to l(it.name)}
+            "Pet"->pets.map{it.id to l(it.name)}
+            "Scene"->SceneMode.values().map{it.name to l(it.label)}
             "Group"->groups.map{it to it}
             "Language"->buildList{add("en" to "English");add("uk" to "Українська");if(opt.unlocked)add("ru" to "Русский")}
             else->listOf(5,10,15,20,30,45,60,90,120).map{it.toString() to l("Minutes",it)}
@@ -234,6 +238,8 @@ class MainActivity:ComponentActivity(){
                     Text(name,Modifier.fillMaxWidth().clickable {
                         when(picker){
                             "Region"->change("region",id);"Group"->change("group."+opt.region.id,id)
+                            "Pet"->change("pet",id)
+                            "Scene"->change("scene",id)
                             "Language"->change("lang",id)
                             else->scope.launch{c.prefs.edit{it[intPreferencesKey("lead")]=id.toInt()}}
                         };picker=""

@@ -92,7 +92,7 @@ private suspend fun emergencyAlert(c:Context,opt:Options,event:Current,l:Strings
     if(next){
         val open=PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         manager.notify("emergency."+opt.region.id,2,NotificationCompat.Builder(c,EMERGENCY)
-            .setSmallIcon(R.drawable.bolt).setContentTitle(l("Name")).setContentText(l("PushEmergency"))
+            .setSmallIcon(R.drawable.bolt).setContentTitle(l("Name")).setContentText(l("PushEmergency",l(opt.pet.name)))
             .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build())
     }else manager.cancel("emergency."+opt.region.id,2)
     c.prefs.edit {it[latch]=next}
