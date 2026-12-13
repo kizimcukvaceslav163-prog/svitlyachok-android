@@ -24,14 +24,9 @@ import kotlinx.coroutines.flow.first
 import java.time.Instant
 
 
-private fun widgetSky(phase:ScenePhase):Bitmap {
+private fun widgetSky(theme:ColorTheme):Bitmap {
     val bitmap=Bitmap.createBitmap(2,256,Bitmap.Config.ARGB_8888)
-    val colors=phase.skyColors().map{it.toArgb()}.toIntArray()
-    when(phase){
-        ScenePhase.DAWN -> colors[colors.lastIndex]=Color(0xff975f4c).toArgb()
-        ScenePhase.SUNSET -> colors[colors.lastIndex]=Color(0xffa45332).toArgb()
-        else -> Unit
-    }
+    val colors=theme.background.map{it.toArgb()}.toIntArray()
     val paint=Paint().apply {
         shader=LinearGradient(0f,0f,0f,256f,colors,
             null,Shader.TileMode.CLAMP)
@@ -63,19 +58,21 @@ class PowerWidget:GlanceAppWidget(){
             val group=snap.schedule.choose(opt.group)
             val event=current(snap.schedule,group,now,l,snap.issue)
             val bitmap=Sprites.get(context,opt.pet,catAt(snap.schedule,group,now,event))
-            val sky=sceneAt(now,opt.scene)
-            val ink=ColorProvider(if(sky==ScenePhase.DAY) sky.foreground() else Ink)
-            val gradient=remember(sky){ImageProvider(widgetSky(sky))}
+            val theme=colorThemeAt(now,opt.scene,opt.theme)
+            val ink=ColorProvider(theme.ink)
+            val gradient=remember(theme){ImageProvider(widgetSky(theme))}
             Column(GlanceModifier.fillMaxSize().background(gradient,ContentScale.FillBounds)
                 .clickable(actionStartActivity(android.content.Intent(context,MainActivity::class.java))).padding(8.dp)){
+                Column(GlanceModifier.fillMaxWidth().background(theme.card).padding(6.dp)){
                 Row(verticalAlignment=Alignment.Vertical.CenterVertically){
                     if(bitmap!=null) Image(ImageProvider(bitmap),null,GlanceModifier.size(52.dp))
-                    else Box(GlanceModifier.size(52.dp).background(Color(0xff3a3a48))){}
+                    else Box(GlanceModifier.size(52.dp).background(theme.accentSoft)){}
                     Spacer(GlanceModifier.width(8.dp))
                     Text(event.title,style=TextStyle(color=ink,fontSize=15.sp,fontWeight=FontWeight.Bold))
                 }
                 if(event.target!=null) Text(event.upcoming+" · "+countdown(now,event.target,l),style=TextStyle(color=ink,fontSize=13.sp))
                 Text(l(opt.region.name)+"  "+snap.schedule.choose(opt.group),style=TextStyle(color=ink,fontSize=12.sp))
+                }
             }
         }
     }

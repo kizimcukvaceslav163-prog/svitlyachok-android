@@ -19,14 +19,14 @@ import java.util.Locale
 
 val Context.prefs by preferencesDataStore("firefly")
 data class Options(val region:Region,val group:String,val motion:Boolean,val alerts:Boolean,val lang:String,val unlocked:Boolean,val lead:Int,
-    val pet:Pet, val scene:SceneMode)
+    val pet:Pet, val scene:SceneMode, val theme:String="auto")
 fun Context.options()=prefs.data.map { p ->
     val region=regions.firstOrNull { it.id==p[stringPreferencesKey("region")] } ?: regions.first()
     val unlocked=p[booleanPreferencesKey("unlocked")]==true
     val default=if(resources.configuration.locales[0].language=="uk")"uk" else "en"
     val lang=p[stringPreferencesKey("lang")]?.takeIf { it=="en"||it=="uk"||it=="ru"&&unlocked } ?: default
     Options(region,p[stringPreferencesKey("group."+region.id)].orEmpty(),p[booleanPreferencesKey("motion")]?:true,p[booleanPreferencesKey("alerts")]?:false,lang,unlocked,p[intPreferencesKey("lead")]?:30,
-        petById(p[stringPreferencesKey("pet")]),sceneMode(p[stringPreferencesKey("scene")]))
+        petById(p[stringPreferencesKey("pet")]),sceneMode(p[stringPreferencesKey("scene")]),themeSelection(p[stringPreferencesKey("theme")]))
 }
 suspend fun Context.initLanguage(){
     val default=if(resources.configuration.locales[0].language=="uk")"uk" else "en"

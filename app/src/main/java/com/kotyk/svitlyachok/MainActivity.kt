@@ -27,6 +27,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -35,11 +38,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 
-val Night=Color(0xff0e0e14)
-val Paper=Color(0xff211c2a)
-val Gold=Color(0xffffd58a)
-val Lilac=Color(0xffc9a7ff)
-val Ink=Color(0xfffaf2e9)
 
 class MainActivity:ComponentActivity(){
     override fun onCreate(savedInstanceState:Bundle?){
@@ -49,9 +47,7 @@ class MainActivity:ComponentActivity(){
         setContent {
             val opt by remember { options() }.collectAsState(initial=null)
             LaunchedEffect(Unit){initLanguage()}
-            MaterialTheme(colorScheme=darkColorScheme(primary=Lilac,background=Night,surface=Paper,onSurface=Ink,onBackground=Ink)){
-                Surface(color=Night,modifier=Modifier.fillMaxSize()){opt?.let { Screen(it) }}
-            }
+            opt?.let { Screen(it) } ?: Surface(color=colorThemes.first().card,modifier=Modifier.fillMaxSize()) {}
         }
     }
 }
@@ -59,6 +55,16 @@ class MainActivity:ComponentActivity(){
     val c=LocalContext.current
     var now by remember {mutableStateOf(Instant.now())}
     LaunchedEffect(Unit){while(true){now=Instant.now();delay(5000)}}
+    val theme=colorThemeAt(now,opt.scene,opt.theme)
+    val activity=c as? android.app.Activity
+    SideEffect {
+        activity?.window?.let { window ->
+            window.statusBarColor=theme.card.toArgb()
+            window.navigationBarColor=theme.card.toArgb()
+            window.decorView.systemUiVisibility=if(theme.isDark) 0 else
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+    }
     val l=remember(opt.lang){Strings(opt.lang)}
     var snap by remember(opt.region){mutableStateOf(Snapshot())}
     var busy by remember(opt.region){mutableStateOf(false)}
@@ -81,7 +87,7 @@ class MainActivity:ComponentActivity(){
             delay(if(snap.issue.isEmpty())300000 else 60000)
         }
     }
-    LaunchedEffect(opt.lang,opt.pet,opt.scene){c.channel(l);refreshWidgets(c)}
+    LaunchedEffect(opt.lang,opt.pet,opt.scene,opt.theme){c.channel(l);refreshWidgets(c)}
     var page by rememberSaveable{mutableStateOf("Home")}
     var battery by rememberSaveable{mutableStateOf(false)}
     BackHandler(page!="Home"){if(battery)battery=false else page="Home"}
@@ -94,15 +100,24 @@ class MainActivity:ComponentActivity(){
     val event=current(snap.schedule,group,now,l,snap.issue)
     val cat=catAt(snap.schedule,group,now,event)
     val animate=opt.motion && ValueAnimator.areAnimatorsEnabled()
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
-        Row(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
+    val scheme=if(theme.isDark) darkColorScheme(primary=theme.accent,onPrimary=theme.card,primaryContainer=theme.accentSoft,onPrimaryContainer=theme.ink,
+        background=theme.card,surface=theme.card,onBackground=theme.ink,onSurface=theme.ink,onSurfaceVariant=theme.muted,surfaceVariant=theme.accentSoft,
+        secondary=theme.accent,onSecondary=theme.card,secondaryContainer=theme.accentSoft,onSecondaryContainer=theme.ink)
+    else lightColorScheme(primary=theme.accent,onPrimary=theme.card,primaryContainer=theme.accentSoft,onPrimaryContainer=theme.ink,
+        background=theme.card,surface=theme.card,onBackground=theme.ink,onSurface=theme.ink,onSurfaceVariant=theme.muted,surfaceVariant=theme.accentSoft,
+        secondary=theme.accent,onSecondary=theme.card,secondaryContainer=theme.accentSoft,onSecondaryContainer=theme.ink)
+    CompositionLocalProvider(LocalColorTheme provides theme){
+    MaterialTheme(colorScheme=scheme){
+    Surface(color=theme.card,contentColor=theme.ink,modifier=Modifier.fillMaxSize()){
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(theme.background)).padding(horizontal=16.dp)){
+        Row(Modifier.fillMaxWidth().padding(vertical=8.dp).background(theme.card,RoundedCornerShape(16.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
             Text(l("Name"),Modifier.weight(1f),fontSize=24.sp,fontWeight=FontWeight.SemiBold)
-            Text(kyivNow.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),color=Gold)
+            Text(kyivNow.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),color=theme.accent)
         }
-        Box(Modifier.weight(1f)){
+        Box(Modifier.weight(1f).then(if(page=="Home")Modifier else Modifier.background(theme.card,RoundedCornerShape(16.dp)))){
             when(page){
                 "Home"->Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                    NightScene(cat,event,now,l,animate,opt.pet,sceneAt(now,opt.scene))
+                    NightScene(cat,event,now,l,animate,opt.pet,theme)
                     Panel{
                         Row(verticalAlignment=Alignment.CenterVertically){
                             Text(l("Scale"),Modifier.weight(1f),fontWeight=FontWeight.Bold)
@@ -114,7 +129,7 @@ class MainActivity:ComponentActivity(){
                             Action(l("Today"),active=day==0){day=0};Action(l("Tomorrow"),active=day==1){day=1}
                         }
                         summary(cells,l).forEach{Text(it)}
-                        if(snap.cached && snap.saved>0)Text(l("Cache",Instant.ofEpochMilli(snap.saved).atZone(kyiv).format(stampFormat)),color=Gold)
+                        if(snap.cached && snap.saved>0)Text(l("Cache",Instant.ofEpochMilli(snap.saved).atZone(kyiv).format(stampFormat)),color=theme.accent)
                         Text(l("KyivTime")+(snap.schedule.stamp.takeIf{it.isNotEmpty()}?.let{" · "+l("Published",it)} ?: ""),fontSize=13.sp)
                     }
                     if(snap.schedule.notice.isNotBlank())Panel{
@@ -132,25 +147,30 @@ class MainActivity:ComponentActivity(){
                 else->if(battery)BatteryHelp(l){battery=false} else Preferences(opt,snap.schedule,l){battery=true}
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical=8.dp).background(Paper,RoundedCornerShape(28.dp)).padding(4.dp)){
+        Row(Modifier.fillMaxWidth().padding(vertical=8.dp).background(theme.card,RoundedCornerShape(28.dp)).padding(4.dp)){
             for((name,icon) in listOf("Home" to "☾","Pack" to "✓","Settings" to "⚙")){
-                Column(Modifier.weight(1f).background(if(page==name)Color(0xff433343) else Paper,RoundedCornerShape(20.dp))
+                Column(Modifier.weight(1f).background(if(page==name)theme.accentSoft else theme.card,RoundedCornerShape(20.dp))
                     .clickable {page=name;battery=false}.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                    Text(icon,color=if(page==name)Gold else Lilac,fontSize=18.sp)
+                    Text(icon,color=if(page==name)theme.ink else theme.muted,fontSize=18.sp)
                     Text(l(name),fontSize=12.sp)
                 }
             }
         }
     }
+    }
+    }
+    }
 }
 @Composable fun Panel(content:@Composable ColumnScope.()->Unit){
-    Column(Modifier.fillMaxWidth().background(Paper,RoundedCornerShape(16.dp)).padding(16.dp),
+    val theme=LocalColorTheme.current
+    Column(Modifier.fillMaxWidth().background(theme.card,RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(8.dp),content=content)
 }
 @Composable fun Action(label:String,active:Boolean=false,enabled:Boolean=true,click:()->Unit){
-    Box(Modifier.background(if(active)Color(0xff4a3942) else Color(0xff312639),RoundedCornerShape(14.dp))
+    val theme=LocalColorTheme.current
+    Box(Modifier.background(theme.accentSoft,RoundedCornerShape(14.dp)).then(if(active)Modifier.border(1.dp,theme.accent,RoundedCornerShape(14.dp)) else Modifier)
         .clickable(enabled=enabled,onClick=click).heightIn(min=44.dp).padding(horizontal=12.dp),contentAlignment=Alignment.Center){
-        Text(label,color=if(!enabled)Lilac.copy(alpha=.45f) else if(active)Gold else Lilac)
+        Text(label,color=if(!enabled)theme.muted else theme.ink)
     }
 }
 @Composable private fun Checklist(l:Strings){
@@ -210,6 +230,10 @@ class MainActivity:ComponentActivity(){
             }
         }
         Panel{
+            Text(l("Theme"),fontWeight=FontWeight.Bold)
+            ThemeCarousel(opt,l){change("theme",it)}
+        }
+        Panel{
             Action((if(opt.motion)"✓  " else "○  ")+l("Motion"),active=opt.motion){
                 scope.launch{c.prefs.edit{it[booleanPreferencesKey("motion")]=!opt.motion}}
             }
@@ -230,7 +254,7 @@ class MainActivity:ComponentActivity(){
             "Language"->buildList{add("en" to "English");add("uk" to "Українська");if(opt.unlocked)add("ru" to "Русский")}
             else->listOf(5,10,15,20,30,45,60,90,120).map{it.toString() to l("Minutes",it)}
         }
-        AlertDialog(onDismissRequest={picker=""},title={Text(l(picker))},text={
+        AlertDialog(onDismissRequest={picker=""},containerColor=LocalColorTheme.current.card,title={Text(l(picker))},text={
             Column{
                 if(picker=="Region")OutlinedTextField(query,{query=it},singleLine=true,label={Text(l("SearchRegion"))})
                 if(options.isEmpty())Text(l("SearchEmpty"))
@@ -247,5 +271,30 @@ class MainActivity:ComponentActivity(){
                 }}
             }
         },confirmButton={TextButton(onClick={picker=""}){Text(l("Back"))}})
+    }
+}
+
+@Composable private fun ThemeCarousel(opt:Options,l:Strings,onSelect:(String)->Unit){
+    val autoTheme=colorThemeAt(Instant.now(),opt.scene,"auto")
+    val previews=listOf("auto" to autoTheme)+colorThemes.map { it.id to it }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        previews.forEach { (id,theme) ->
+            val shape=RoundedCornerShape(12.dp)
+            Column(Modifier.width(100.dp).clip(shape)
+                .background(Brush.verticalGradient(theme.background))
+                .then(if(opt.theme==id)Modifier.border(3.dp,theme.accent,shape) else Modifier)
+                .clickable{onSelect(id)}.padding(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                Column(Modifier.fillMaxWidth().height(62.dp).background(theme.card,RoundedCornerShape(8.dp)).padding(7.dp),
+                    verticalArrangement=Arrangement.spacedBy(5.dp)){
+                    Box(Modifier.fillMaxWidth(.7f).height(5.dp).background(theme.ink,RoundedCornerShape(4.dp)))
+                    Box(Modifier.fillMaxWidth(.5f).height(4.dp).background(theme.muted,RoundedCornerShape(4.dp)))
+                    Box(Modifier.fillMaxWidth().height(17.dp).background(theme.accentSoft,RoundedCornerShape(6.dp)),contentAlignment=Alignment.Center){
+                        Box(Modifier.width(25.dp).height(4.dp).background(theme.accent,RoundedCornerShape(3.dp)))
+                    }
+                }
+                Text(l(if(id=="auto")"ThemeAuto" else theme.name),Modifier.fillMaxWidth().background(theme.card,RoundedCornerShape(6.dp)).padding(4.dp),
+                    color=theme.ink,fontSize=12.sp)
+            }
+        }
     }
 }
