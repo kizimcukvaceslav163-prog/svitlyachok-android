@@ -2,7 +2,7 @@ package com.kotyk.svitlyachok
 
 import java.time.LocalDate
 import java.io.File
-import javax.imageio.ImageIO
+import java.io.DataInputStream
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -18,11 +18,16 @@ class PetSceneTest {
                 val assets=listOf(File("src/main/assets"),File("app/src/main/assets")).first { it.isDirectory }
                 val file=File(assets,pet.asset(state))
                 assertTrue(file.path,file.isFile)
-                val bitmap=ImageIO.read(file)
-                assertNotNull(file.path,bitmap)
-                assertEquals(336,bitmap.width)
-                assertEquals(300,bitmap.height)
-                assertTrue(file.path,bitmap.colorModel.hasAlpha())
+                DataInputStream(file.inputStream().buffered()).use { png ->
+                    assertEquals(0x89504e47.toInt(),png.readInt())
+                    assertEquals(0x0d0a1a0a,png.readInt())
+                    assertEquals(13,png.readInt())
+                    assertEquals(0x49484452,png.readInt())
+                    assertEquals(336,png.readInt())
+                    assertEquals(300,png.readInt())
+                    assertEquals(8,png.readUnsignedByte())
+                    assertEquals(6,png.readUnsignedByte()) // RGBA
+                }
             }
             for(code in listOf("en","uk","ru")){
                 val l=Strings(code)
